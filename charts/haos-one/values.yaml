@@ -10,6 +10,7 @@ fullnameOverride: ""
 
 hostNetwork: false
 dnsPolicy: Default
+interactiveConsole: true
 useDummyNetworkManager: true
 useUdevShim: auto
 useHostDevSerial: true

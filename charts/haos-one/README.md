@@ -20,6 +20,7 @@ helm install haos-one oci://registry.andrey.wtf/charts/haos-one
 | `fullnameOverride` | Override release name | empty |
 | `hostNetwork` | Enable host networking | `false` |
 | `dnsPolicy` | Pod DNS policy | `Default` |
+| `interactiveConsole` | Allocate a terminal and keep stdin open for `kubectl attach -it <pod>` | `true` |
 | `useDummyNetworkManager` | Enable dummy NetworkManager inside the container | `true` |
 | `useUdevShim` | Supervisor udev compatibility mode (`auto`, `force`, or `off`) | `auto` |
 | `service.enabled` | Create a Service | `true` |

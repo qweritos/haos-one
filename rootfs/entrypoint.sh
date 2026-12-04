@@ -1,6 +1,25 @@
 #!/bin/sh
 set -eu
 
+# Cover the host's Linux virtual terminals and their screen buffers before
+# starting services. Keep the runtime PTY, /dev/tty, and serial devices usable.
+dev_mount_private=0
+for device in /dev/console /dev/tty[0-9]* /dev/vc/* /dev/vcs* /dev/vcc/* \
+  /dev/char/4:* /dev/char/5:1 /dev/char/7:*; do
+  [ -c "$device" ] || continue
+  case "$(stat -Lc '%t:%T' "$device")" in
+    # VT devices (4:0–63), the kernel console (5:1), and screen buffers (7:*).
+    4:[0-9a-f]|4:[1-3][0-9a-f]|5:1|7:*)
+      if [ "$dev_mount_private" -eq 0 ]; then
+        # The pod may have a shared bind mount of the host's /dev.
+        mount --make-rprivate /dev
+        dev_mount_private=1
+      fi
+      mount --bind /dev/null "$device"
+      ;;
+  esac
+done
+
 # todo: make it configurable
 echo UTC > /etc/timezone
 
@@ -68,21 +87,21 @@ ln -sf /dev/null /etc/systemd/system/systemd-udevd-control.socket
 ln -sf /dev/null /etc/systemd/system/systemd-udevd-kernel.socket
 ln -sf /dev/null /etc/systemd/system/systemd-udev-trigger.service
 
-# Disable the HA CLI login service for wrong-geometry console, for example for docker-compose.
-# https://github.com/qweritos/haos-one/issues/31
-disable_ha_cli=0
-if [ -c /dev/console ]; then
-  console_size="$(stty -F /dev/console size 2>/dev/null || true)"
-  case "$console_size" in
-    ''|0\ *|*\ 0)
-      disable_ha_cli=1
-      ;;
+# Before the first attach, a runtime PTY can be 0x0. Give rlwrap a usable
+# initial size. The attach client will set its own terminal dimensions.
+prepare_console() {
+  [ -c /dev/console ] || return 1
+  case "$(stat -Lc '%t' /dev/console)" in
+    8[89a-f]) ;; # Linux Unix98 PTY slave majors 136–143 in hex.
+    *) return 1 ;;
   esac
-fi
+  case "$(stty -F /dev/console size 2>/dev/null)" in
+    ''|0\ *|*\ 0) stty -F /dev/console rows 24 cols 80 ;;
+  esac
+}
 
-if [ "$disable_ha_cli" -eq 1 ]; then
+if ! prepare_console; then
   ln -sf /dev/null /etc/systemd/system/ha-cli@console.service
-  ln -sf /dev/null /etc/systemd/system/ha-cli@tty1.service
 fi
 
 case "${DEV:-0}" in

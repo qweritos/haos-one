@@ -53,6 +53,11 @@
       "description": "Pod DNS policy.",
       "default": "Default"
     },
+    "interactiveConsole": {
+      "type": "boolean",
+      "description": "Allocate a pod terminal and keep stdin open for the Home Assistant CLI.",
+      "default": true
+    },
     "useDummyNetworkManager": {
       "type": "boolean",
       "description": "Enable dummy NetworkManager inside the container.",
