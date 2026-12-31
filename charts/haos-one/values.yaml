@@ -2,7 +2,7 @@ replicaCount: 1
 
 image:
   repository: qweritos/haos-one
-  tag: "18.4"
+  tag: "19.0"
   pullPolicy: IfNotPresent
 
 nameOverride: ""
